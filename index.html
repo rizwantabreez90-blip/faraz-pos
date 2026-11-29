@@ -140,11 +140,11 @@ function doPrint(h,c){pgcss(c);$('#inv').innerHTML=h;setTimeout(()=>print(),300)
 const TB=(h,r,a)=>`<table style="width:100%;border-collapse:collapse;font-size:11px;margin:6px 0"><tr>${h.map(x=>`<th style="border-bottom:2px solid #000;text-align:left;padding:3px;background:none;color:#000">${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map((y,i)=>`<td style="border-bottom:1px solid #bbb;padding:3px;background:none;${a&&a.includes(i)?'text-align:right':''}">${y}</td>`).join('')}</tr>`).join('')}</table>`;
 function invBody(b,cp,w){const s=D.cfg;return `<div style="font:${w?11:12}px Arial;color:#000;padding:4px;${w?'width:72mm':''}"><h3 style="text-align:center;margin:0;font-size:${w?15:18}px">${s.shop}</h3><div style="text-align:center">${s.loc||''} ${s.ph||''}</div><div style="text-align:center;font-weight:bold;border:1px solid #000;margin:4px 0">${cp}</div><div><b>${b.no}</b> · ${b.day}<br>Customer: <b>${b.cname}</b> · Cashier: ${b.cashier}</div>`+TB(['Item','Qty','Rate','Disc','Amount'],b.lines.map(l=>[l.name+(l.u=='c'?' (Ctn)':''),l.q,l.rate,l.disc,'<b>'+l.amt+'</b>']),[4])+`<div style="text-align:right">Subtotal ${f(b.sub)}${b.bdisc?'<br>Bill discount -'+f(b.bdisc):''}<br><b style="font-size:15px">TOTAL ${f(b.total)}</b><br>Cash ${f(b.cash)} · Online ${f(b.online)} · Credit ${f(b.credit)}</div><div style="text-align:center;font-size:10px;margin-top:6px">Developed by Ahmad Qazafi</div></div>`}
 function printInv(b,lay){lay=lay||D.cfg.paper||'a4x2';const cc='Customer copy',oc='Owner copy',bx=x=>`<div style="flex:1;padding:0 6px">${x}</div>`,cut='<div style="border-left:1px dashed #000"></div>';
-if(lay=='80')return doPrint(invBody(b,cc,1),'size:80mm auto;margin:3mm');
-if(lay=='a5')return doPrint(invBody(b,cc),'size:A5;margin:8mm');
-const two=lay=='a4x2';doPrint(`<div style="display:flex;min-height:180mm">${lay=='a4r'?bx('')+cut:''}${bx(invBody(b,cc))}${two?cut+bx(invBody(b,oc)):''}${lay=='a4l'?cut+bx(''):''}</div>`,'size:A4 landscape;margin:8mm')}
+if(lay=='80')return choose(invBody(b,cc,1),'size:80mm auto;margin:3mm',b.no,'80');
+if(lay=='a5')return choose(invBody(b,cc),'size:A5;margin:8mm',b.no,'a5');
+const two=lay=='a4x2';choose(`<div style="display:flex;min-height:180mm">${lay=='a4r'?bx('')+cut:''}${bx(invBody(b,cc))}${two?cut+bx(invBody(b,oc)):''}${lay=='a4l'?cut+bx(''):''}</div>`,'size:A4 landscape;margin:8mm',b.no,'a4')}
 const RH=(t,sub,body)=>`<div style="font:12px Arial;color:#000;padding:6px"><h2 style="margin:0;text-align:center">${D.cfg.shop}</h2><div style="text-align:center">${D.cfg.loc||''} ${D.cfg.ph||''}</div><h3 style="text-align:center;border-bottom:2px solid #000;padding-bottom:4px">${t}</h3><div style="margin-bottom:6px">${sub}</div>${body}<p style="text-align:center;font-size:10px">Printed ${new Date().toLocaleString()} · Developed by Ahmad Qazafi</p></div>`;
-const rp=h=>doPrint(h,'size:A4;margin:10mm'),KV=a=>TB(['Item','Value'],a.map(x=>[x[0],'<b>'+f(x[1])+'</b>']),[1]);
+const rp=h=>choose(h,'size:A4;margin:10mm','Report_'+td(),'a4'),KV=a=>TB(['Item','Value'],a.map(x=>[x[0],'<b>'+f(x[1])+'</b>']),[1]);
 function repPDF(){const r=stats(rf,rt),bs=D.bills.filter(b=>b.day>=rf&&b.day<=rt),pays=D.pays.filter(p=>p.day>=rf&&p.day<=rt&&p.mode!='Return'),it={};
 bs.filter(b=>!b.void).forEach(b=>b.lines.forEach(l=>{const x=it[l.name]=it[l.name]||{q:0,a:0,c:0};x.q+=l.q;x.a+=l.amt;x.c+=l.cost}));
 rp(RH('Day-End / Sales Report',rf+' to '+rt+' · Bills: '+r.bills,KV([['Net sales',r.sales],['Cash',r.cash],['Online',r.online],['Credit given',r.credit],['Credit recovered',r.rec],['Gross profit',r.gross],['Company claims',r.claims],['Expenses',r.exp],['REAL NET PROFIT',r.net],['Cash in drawer (expected)',r.drawer]])+'<h4>Items sold</h4>'+TB(['Product','Qty','Sales','Profit'],Object.entries(it).map(([n,x])=>[n,x.q,f(x.a),f(x.a-x.c)]),[2,3])+'<h4>Credit recovered</h4>'+TB(['Date','Customer','Mode','Amount'],pays.map(p=>[p.day,C(p.cid)?C(p.cid).name:'-',p.mode,f(p.amt)]),[3])+'<h4>Expenses</h4>'+TB(['Date','Title','Mode','Amount'],D.exps.filter(e=>e.day>=rf&&e.day<=rt).map(e=>[e.day,e.t,e.mode,f(e.a)]),[3])+'<h4>Bills</h4>'+TB(['No','Date','Customer','Total','Credit'],bs.filter(b=>!b.void).map(b=>[b.no,b.day,b.cname,f(b.total),f(b.credit)]),[3,4])+'<h4>Voided bills</h4>'+TB(['No','Date','Customer','Total'],bs.filter(b=>b.void).map(b=>[b.no,b.day,b.cname,f(b.total)]),[3])))}
@@ -169,6 +169,29 @@ function vAll(){rp(RH('Vendor Payables',td(),TB(['Vendor','Phone','You owe'],D.v
 function recv(){const p=fp($('#sp').value);if(!p)return toast('Product not found','e');const n=(+$('#sc').value||0)*p.ppc+(+$('#sx').value||0);if(n<=0)return toast('Enter quantity','e');p.stock+=n;const sv=$('#sv').value;if(sv)D.vpur.push({id:id(),vid:sv,amt:Math.round(n*costPc(p)),note:'Stock: '+p.name+' '+n+' pcs',day:D.cfg.day,ts:Date.now()});save();toast('Received '+n+' pcs');vStock()}
 
 D.vends=D.vends||[];D.vpur=D.vpur||[];D.vpay=D.vpay||[];
+/* ---------- REAL PDF (no library, works offline; iPhone: Share > Save to Files) ---------- */
+function mkPdf(pages,W,H,fs,m){const lh=fs*1.25,ob=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids['+pages.map((_,i)=>(4+2*i)+' 0 R').join(' ')+']/Count '+pages.length+'>>','<</Type/Font/Subtype/Type1/BaseFont/Courier/Encoding/WinAnsiEncoding>>'];
+const esc=t=>t.replace(/[^\x20-\x7e\xa0-\xff]/g,'?').replace(/[\\()]/g,'\\$&');
+pages.forEach((pl,i)=>{const st='BT /F1 '+fs+' Tf '+lh+' TL '+m+' '+(H-m-fs)+' Td\n'+pl.map(l=>'('+esc(l)+') Tj T*').join('\n')+'\nET';
+ob.push('<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+W+' '+H+']/Contents '+(5+2*i)+' 0 R/Resources<</Font<</F1 3 0 R>>>>>>');ob.push('<</Length '+st.length+'>>\nstream\n'+st+'\nendstream')});
+let out='%PDF-1.4\n',xr=[];ob.forEach((x,i)=>{xr.push(out.length);out+=(i+1)+' 0 obj\n'+x+'\nendobj\n'});const xo=out.length;
+out+='xref\n0 '+(ob.length+1)+'\n0000000000 65535 f \n'+xr.map(x=>String(x).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+(ob.length+1)+'/Root 1 0 R>>\nstartxref\n'+xo+'\n%%EOF';
+return new Blob([Uint8Array.from(out,c=>c.charCodeAt(0))],{type:'application/pdf'})}
+function h2l(html,cols){const d=document.createElement('div');d.innerHTML=html.replace(/<br>/g,'\n');const out=[];
+const w1=(t,al)=>{t=t.replace(/\s+/g,' ').trim();if(!t)return;while(t.length>cols){let k=t.lastIndexOf(' ',cols);if(k<5)k=cols;out.push(t.slice(0,k));t=t.slice(k).trim()}out.push(al=='center'?' '.repeat(Math.max(0,(cols-t.length)>>1))+t:al=='right'?t.padStart(cols):t)};
+(function w(n){for(const e of n.children){const tg=e.tagName,al=e.style.textAlign;
+if(tg=='TABLE'){const rows=[...e.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim())),nc=Math.max(...rows.map(r=>r.length)),wd=Array.from({length:nc},(_,i)=>Math.max(1,...rows.map(r=>(r[i]||'').length)));let tot=wd.reduce((a,b)=>a+b,0)+(nc-1)*2;while(tot>cols){wd[wd.indexOf(Math.max(...wd))]--;tot--}
+const num=/^(Rs\. )?-?[\d,.]+$/;rows.forEach((r,ri)=>{out.push(r.map((c,i)=>{c=c.slice(0,wd[i]);return num.test(c)&&ri?c.padStart(wd[i]):c.padEnd(wd[i])}).join('  ').trimEnd());if(!ri)out.push('-'.repeat(Math.min(cols,tot)))});out.push('')}
+else if(e.querySelector('table,div,h2,h3,h4,p'))w(e);
+else{e.textContent.split('\n').forEach(x=>w1(x,al));if(/^H/.test(tg))out.push('')}}})(d);return out}
+async function savePdf(html,name,t){const [W,H,fs,m]={'80':[226,0,8,6],a5:[420,595,8.5,20],a4:[595,842,9,30]}[t||'a4'],cols=Math.floor((W-2*m)/(fs*.6)),L=h2l(html,cols),lh=fs*1.25;let pages=[],h=H;
+if(!H){h=Math.ceil(L.length*lh+2*m+fs);pages=[L]}else{const per=Math.floor((H-2*m)/lh);for(let i=0;i<L.length;i+=per)pages.push(L.slice(i,i+per));if(!pages.length)pages=[['']]}
+name=name.replace(/[^\w.-]+/g,'_');const blob=mkPdf(pages,W,h,fs,m),file=new File([blob],name+'.pdf',{type:'application/pdf'});
+if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name=='AbortError')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.pdf';document.body.appendChild(a);a.click();a.remove();toast('PDF saved: '+name+'.pdf')}
+function choose(h,css,name,t){const m=modal(`<h3>${name}</h3><div class=tr><button class="b g" id=x1>Close</button><button class="b a" id=x2>Save / Share PDF</button><button class=b id=x3>Print</button></div>`);
+$('#x1').onclick=()=>m.remove();$('#x2').onclick=()=>{m.remove();savePdf(h,name,t)};$('#x3').onclick=()=>{m.remove();doPrint(h,css)};$('#x2').focus()}
+
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
 if(D.cfg.day<td()&&!D.bills.length)D.cfg.day=td();
