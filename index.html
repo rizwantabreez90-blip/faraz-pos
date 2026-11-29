@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse}th{background:var(--hd);text-align:lef
 .pc{border:1px solid var(--bd);border-radius:8px;padding:8px;background:var(--card)}.pc small{color:var(--mu);display:block}
 .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}.k div{background:var(--so);border-radius:10px;padding:10px}.k b{display:block;font-size:18px;color:var(--pr)}
 .dg{color:var(--dg)}.ok{color:var(--ok)}.wn{color:var(--wn)}.mu{color:var(--mu)}.tr{text-align:right}
-#toast{position:fixed;top:12px;right:12px;background:var(--pr);color:#fff;padding:10px 14px;border-radius:8px;display:none;z-index:99}
+#toast{position:fixed;top:12px;right:12px;background:var(--pr);color:#fff;padding:10px 14px;border-radius:8px;display:none;z-index:300}
 .md{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50}.md>div{background:var(--card);border-radius:12px;padding:16px;width:min(520px,94vw);max-height:92vh;overflow:auto}
 #lg{position:fixed;inset:0;background:var(--side);display:flex;align-items:center;justify-content:center;z-index:100}#lg>div{background:var(--card);padding:22px;border-radius:12px;width:min(340px,92vw)}
 @media(max-width:800px){#app{flex-direction:column-reverse}nav{width:100%;flex-direction:row;overflow-x:auto;padding:4px}nav b{display:none}nav button{white-space:nowrap;padding:10px 12px}.g2{grid-template-columns:1fr}}
@@ -43,7 +43,7 @@ function modal(h){const m=document.createElement('div');m.className='md';m.inner
 function ask(t,cb,pw){const m=modal(`<h3>${t}</h3>${pw?'<input id=pwi type=password placeholder="Admin password">':''}<div class=tr><button class="b g" id=no>Cancel</button><button class="b" id=yes>OK</button></div>`);
 $('#no').onclick=()=>m.remove();$('#yes').onclick=()=>{if(pw&&$('#pwi').value!=D.cfg.pw)return toast('Wrong password','e');m.remove();cb()}}
 function login(){document.body.insertAdjacentHTML('beforeend',`<div id=lg><div><h2 style="color:var(--pr)">FARAZ DISTRIBUTORS</h2><label>Username</label><input id=lu autocomplete=username><label>Password</label><input id=lp type=password><button class="b" style="width:100%;margin-top:12px" id=lb>Login</button><p class=mu style="font-size:11px">Developed by Ahmad Qazafi</p></div></div>`);
-const go=()=>{const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;if(u==D.cfg.user.toLowerCase()&&p==D.cfg.lpw){U=D.cfg.user;$('#lg').remove();draw()}else toast('Wrong login','e')};$('#lb').onclick=go;$('#lp').onkeydown=e=>e.key=='Enter'&&go()}
+const go=()=>{const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;if(u==D.cfg.user.toLowerCase()&&p==D.cfg.lpw){U=D.cfg.user;$('#lg').remove();draw()}else toast('Wrong login','e')};$('#lb').onclick=go;$('#lp').onkeydown=e=>{if(e.key=='Enter')go()}}
 const TABS=[['bill','New Bill'],['prod','Products'],['cust','Customers'],['stock','Stock'],['bills','Past Bills'],['vend','Vendors'],['exp','Expenses'],['rep','Reports'],['set','Settings']];
 function draw(){document.documentElement.dataset.t=D.cfg.dark?'d':'';
 $('#app').innerHTML=`<nav><b>${D.cfg.shop}</b>${TABS.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="tab='${t[0]}';draw()">${t[1]}</button>`).join('')}<span style="flex:1"></span><span class=mu style="padding:8px;font-size:11px">Open day: ${D.cfg.day}<br>Developed by Ahmad Qazafi</span><button onclick="U=null;login()">Log out</button></nav><main id=m></main>`;
